@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Talk Together With Hazrat Ali</title>
+    <style>
+        :root {
+            --primary: #0084ff;
+            --bg: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --header: #0084ff;
+            --chat-bg: #efe7dd;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: var(--bg); display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; transition: 0.5s; }
+        
+        /* লগইন স্ক্রিন */
+        #login-screen { background: white; padding: 35px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; width: 350px; z-index: 200; }
+        input[type="text"], input[type="password"] { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 10px; outline: none; }
+        .btn-main { background: var(--primary); color: white; border: none; padding: 12px; border-radius: 10px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s; }
+
+        /* মেইন অ্যাপ লেআউট */
+        #chat-app { display: none; width: 450px; height: 95vh; background: white; border-radius: 25px; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; position: relative; }
+        
+        /* হেডার ও সাইডবার */
+        .header { background: var(--header); color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; z-index: 10; transition: 0.5s; }
+        #sidebar { position: absolute; left: -100%; top: 0; width: 300px; height: 100%; background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(10px); z-index: 110; transition: 0.4s; padding: 25px; box-shadow: 5px 0 20px rgba(0,0,0,0.1); }
+        #sidebar.active { left: 0; }
+        .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+        .theme-btn { padding: 8px; border-radius: 5px; cursor: pointer; font-size: 11px; color: white; border: none; }
+
+        /* ফোকাস টাইমার বার */
+        #focus-timer-bar { background: #ff7675; color: white; text-align: center; font-weight: bold; font-size: 13px; padding: 5px; display: none; }
+
+        /* ভিডিও সেকশন (সবার উপরে) */
+        .video-container { width: 100%; background: #000; border-bottom: 2px solid #ddd; flex-shrink: 0; }
+        .video-container iframe { width: 100%; height: 180px; display: block; border: none; }
+
+        /* স্ট্যাটাস বার */
+        .status-bar { padding: 10px; background: #fff; border-bottom: 1px solid #eee; display: flex; gap: 10px; overflow-x: auto; font-size: 12px; white-space: nowrap; }
+        .status-item { padding: 5px 12px; background: #f0f2f5; border-radius: 20px; border: 1px solid #ddd; }
+
+        /* চ্যাট এরিয়া */
+        .messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: var(--chat-bg); transition: 0.5s; }
+        .msg { max-width: 80%; padding: 10px 14px; border-radius: 18px; font-size: 14px; position: relative; animation: pop 0.3s ease; }
+        .sent { align-self: flex-end; background: var(--primary); color: white; border-bottom-right-radius: 4px; }
+        .received { align-self: flex-start; background: white; color: #333; border-bottom-left-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .ai-msg { align-self: flex-start; background: #f0f0ff; border-left: 4px solid #6c5ce7; }
+        .sender-info { font-size: 10px; font-weight: bold; display: block; margin-bottom: 3px; opacity: 0.8; }
+        
+        /* ইমেজ প্রিভিউ */
+        .chat-img { max-width: 100%; border-radius: 10px; margin-top: 5px; cursor: zoom-in; }
+
+        /* টাইপিং ইন্ডিকেটর */
+        #typing-indicator { font-size: 11px; color: #777; margin-left: 15px; display: none; padding-bottom: 5px; background: var(--chat-bg); }
+
+        /* ভিডিও কল স্ক্রিন */
+        #video-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: black; z-index: 150; flex-direction: column; justify-content: center; }
+        #localVideo { width: 100%; height: 75%; object-fit: cover; }
+
+        /* ইনপুট এরিয়া */
+        .input-bar { padding: 10px; display: flex; gap: 10px; background: white; border-top: 1px solid #eee; align-items: center; }
+        #msg-input { flex: 1; border: 1px solid #eee; padding: 10px 18px; border-radius: 30px; outline: none; background: #f9f9f9; }
+        .action-icon { font-size: 22px; cursor: pointer; color: #555; transition: 0.2s; }
+        .action-icon:hover { color: var(--primary); }
+
+        @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <h2 style="color:var(--primary)">Talk Together with Hazrat Ali</h2>
+    <input type="text" id="username" placeholder="আপনার নাম">
+    <input type="password" id="password" placeholder="পাসওয়ার্ড">
+    <button class="btn-main" onclick="login()">প্রবেশ করুন</button>
+</div>
+
+<div id="chat-app">
+    <div id="sidebar">
+        <h3>সেটিংস</h3><hr><br>
+        <h4>ফোকাস মোড (Pomodoro)</h4>
+        <p style="font-size:11px; margin-bottom:10px;">২৫ মিনিট চ্যাট লক করে ভিডিওতে মনোযোগ দিন</p>
+        <button class="btn-main" style="background:#d63031; padding:8px;" onclick="startFocusTimer()">টাইমার শুরু করুন</button>
+        <br><br>
+        <h4>থিম বদলান</h4>
+        <div class="theme-grid">
+            <button class="theme-btn" style="background:#0084ff" onclick="setTheme('#0084ff', '#efe7dd', 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)')">Classic</button>
+            <button class="theme-btn" style="background:#2d5a27" onclick="setTheme('#2d5a27', '#e8f5e9', 'linear-gradient(to bottom, #134e5e, #71b280)')">Forest</button>
+            <button class="theme-btn" style="background:#1a1a2e" onclick="setTheme('#16213e', '#1a1a2e', 'linear-gradient(to bottom, #0f2027, #2c5364)')">Night</button>
+            <button class="theme-btn" style="background:#ff4e50" onclick="setTheme('#ff4e50', '#fff9f0', 'linear-gradient(to right, #f9d423, #ff4e50)')">Sunset</button>
+        </div>
+        <button class="btn-main" style="background:#ff4757; margin-top:40px;" onclick="location.reload()">লগআউট</button>
+    </div>
+
+    <div id="video-overlay">
+        <video id="localVideo" autoplay playsinline></video>
+        <button class="btn-main" style="background:red; width:120px; margin: 20px auto; display:block;" onclick="stopCall()">কল কাটুন</button>
+    </div>
+
+    <div class="header">
+        <span onclick="toggleMenu()" style="cursor:pointer; font-size: 22px;">☰</span>
+        <b>বন্ধুদের আড্ডা</b>
+        <span onclick="startCall()" style="cursor:pointer; font-size: 20px;">📹</span>
+    </div>
+
+    <div id="focus-timer-bar">ফোকাস মোড চালু: <span id="timer-clock">25:00</span></div>
+
+    <div class="video-container">
+        <iframe src="https://www.youtube.com/embed/Hu4Yvq-g7_Y" allowfullscreen></iframe>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-item">😊 মুড: দারুণ</div>
+        <div class="status-item">🟢 আবির: অনলাইনে</div>
+        <div class="status-item">🤖 Gemini AI: একটিভ</div>
+    </div>
+
+    <div class="messages" id="chat-box">
+        <div class="msg received">
+            <span class="sender-info">সিস্টেম</span>
+            স্বাগতম! এআই কে প্রশ্ন করতে <b style="color:#6c5ce7">@ai</b> লিখুন। ছবি পাঠাতে 📎 আইকন ব্যবহার করুন।
+        </div>
+    </div>
+
+    <div id="typing-indicator">Gemini AI টাইপ করছে...</div>
+
+    <div class="input-bar" id="main-input-bar">
+        <label class="action-icon">📎<input type="file" id="file-input" hidden onchange="handleFileUpload()"></label>
+        <button id="voice-btn" class="action-icon" style="border:none; background:none;" onmousedown="startVoiceRec()" onmouseup="stopVoiceRec()">🎤</button>
+        <input type="text" id="msg-input" placeholder="মেসেজ বা @ai লিখে প্রশ্ন করুন..." oninput="checkTyping()">
+        <button class="action-icon" style="color:var(--primary); border:none; background:none;" onclick="sendTextMsg()">➤</button>
+    </div>
+</div>
+
+<script>
+    let user = "";
+    let mediaRecorder;
+    let audioChunks = [];
+    let typingTimer;
+
+    function login() {
+        const u = document.getElementById('username').value;
+        if(u.trim()) { user = u; document.getElementById('login-screen').style.display = 'none'; document.getElementById('chat-app').style.display = 'flex'; }
+    }
+
+    function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+    function setTheme(h, c, b) {
+        document.documentElement.style.setProperty('--header', h);
+        document.documentElement.style.setProperty('--primary', h);
+        document.documentElement.style.setProperty('--chat-bg', c);
+        document.body.style.background = b;
+        toggleMenu();
+    }
+
+    // ফোকাস টাইমার (Pomodoro)
+    function startFocusTimer() {
+        toggleMenu();
+        document.getElementById('focus-timer-bar').style.display = 'block';
+        document.getElementById('main-input-bar').style.pointerEvents = 'none';
+        document.getElementById('main-input-bar').style.opacity = '0.5';
+        let time = 25 * 60;
+        const interval = setInterval(() => {
+            let m = Math.floor(time / 60);
+            let s = time % 60;
+            document.getElementById('timer-clock').innerText = `${m}:${s < 10 ? '0'+s : s}`;
+            if(time <= 0) {
+                clearInterval(interval);
+                document.getElementById('focus-timer-bar').style.display = 'none';
+                document.getElementById('main-input-bar').style.pointerEvents = 'auto';
+                document.getElementById('main-input-bar').style.opacity = '1';
+                alert("আপনার ফোকাস সেশন শেষ!");
+            }
+            time--;
+        }, 1000);
+    }
+
+    // টাইপিং ইন্ডিকেটর লজিক
+    function checkTyping() {
+        const val = document.getElementById('msg-input').value;
+        if(val.includes("@ai")) {
+            document.getElementById('typing-indicator').style.display = 'block';
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => { document.getElementById('typing-indicator').style.display = 'none'; }, 2000);
+        }
+    }
+
+    // ফাইল ও ইমেজ আপলোড
+    function handleFileUpload() {
+        const file = document.getElementById('file-input').files[0];
+        if(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                let content = file.type.startsWith('image/') ? `<img src="${e.target.result}" class="chat-img"><br>${file.name}` : `📁 ${file.name}`;
+                addMsg(user, content, 'sent');
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    // ভিডিও কল
+    async function startCall() {
+        try {
+            const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            document.getElementById('video-overlay').style.display = 'flex';
+            document.getElementById('localVideo').srcObject = s;
+        } catch(e) { alert("ক্যামেরা পারমিশন দিন!"); }
+    }
+    function stopCall() {
+        const s = document.getElementById('localVideo').srcObject;
+        if(s) s.getTracks().forEach(track => track.stop());
+        document.getElementById('video-overlay').style.display = 'none';
+    }
+
+    // ভয়েস মেসেজ
+    async function startVoiceRec() {
+        try {
+            const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorder = new MediaRecorder(s);
+            audioChunks = [];
+            mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(audioChunks, { type: 'audio/wav' });
+                addAudioMsg(user, URL.createObjectURL(blob), 'sent');
+            };
+            mediaRecorder.start();
+            document.getElementById('voice-btn').style.color = "red";
+        } catch(e) { alert("মাইক্রোফোন পারমিশন দিন!"); }
+    }
+    function stopVoiceRec() {
+        if(mediaRecorder) { mediaRecorder.stop(); document.getElementById('voice-btn').style.color = "#555"; }
+    }
+
+    // মেসেজ সেন্ড
+    function sendTextMsg() {
+        const input = document.getElementById('msg-input');
+        const text = input.value.trim();
+        if(text) {
+            addMsg(user, text, 'sent');
+            input.value = "";
+            if(text.includes("@ai")) {
+                setTimeout(() => {
+                    let aiAns = text.toLowerCase().includes("মনোযোগ") ? "ফোকাস করতে ভিডিওর উপদেশগুলো মেনে চলুন।" : "আমি আপনার পাশে আছি!";
+                    addMsg("Gemini AI", aiAns, "received ai-msg");
+                    document.getElementById('typing-indicator').style.display = 'none';
+                }, 1500);
+            }
+        }
+    }
+
+    function addMsg(s, t, type) {
+        const div = document.createElement('div');
+        div.className = `msg ${type}`;
+        div.innerHTML = `<span class="sender-info">${s}</span>${t}`;
+        document.getElementById('chat-box').appendChild(div);
+        document.getElementById('chat-box').scrollTop = document.getElementById('chat-box').scrollHeight;
+    }
+
+    function addAudioMsg(s, url, type) {
+        const div = document.createElement('div');
+        div.className = `msg ${type}`;
+        div.innerHTML = `<span class="sender-info">${s}</span><audio src="${url}" controls style="width:180px;height:30px;"></audio>`;
+        document.getElementById('chat-box').appendChild(div);
+        document.getElementById('chat-box').scrollTop = document.getElementById('chat-box').scrollHeight;
+    }
+
+    document.getElementById('msg-input').addEventListener("keypress", (e) => { if(e.key === "Enter") sendTextMsg(); });
+</script>
+
+</body>
+</html>
